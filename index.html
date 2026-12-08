@@ -16,17 +16,9 @@ body {
     radial-gradient(900px 620px at 6% 104%, rgba(88,126,180,.16), transparent 62%),
     #070a10;
   min-height: 100vh;
-  padding: clamp(12px, 2.2vw, 24px) clamp(10px, 2.2vw, 24px) 34px;
+  padding: clamp(10px, 1.8vw, 18px) clamp(10px, 2.2vw, 24px) 24px;
 }
-.shell { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2.2vw, 22px); }
-
-/* SECTION: header */
-.topbar { text-align: center; }
-.topbar .kicker { font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: #c9a86a; margin-bottom: 6px; }
-.topbar h1 {
-  margin: 0; font-family: ui-serif, Georgia, "Times New Roman", serif;
-  font-size: clamp(19px, 3.2vw, 26px); font-weight: 600; letter-spacing: .02em;
-}
+.shell { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 1.6vw, 18px); }
 
 /* SECTION: buttons (国家只显示一次两位字母代码) */
 .btnrow { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; width: 100%; }
@@ -62,7 +54,7 @@ body {
 .place { text-align: center; }
 .place .city {
   font-family: ui-serif, Georgia, "Times New Roman", serif;
-  font-size: clamp(21px, 4.4vw, 38px); font-weight: 600; line-height: 1.15;
+  font-size: clamp(15px, 2.6vw, 22px); font-weight: 600; line-height: 1.2;
 }
 .badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .badge {
@@ -143,12 +135,6 @@ body {
 </svg>
 
 <div class="shell">
-  <!-- SECTION: header -->
-  <header class="topbar">
-    <div class="kicker" id="kicker">World</div>
-    <h1 id="pageTitle">巨型世界指针钟</h1>
-  </header>
-
   <!-- SECTION: primary buttons -->
   <nav class="btnrow" id="btnrow" aria-label="国家选择"></nav>
 
@@ -233,7 +219,7 @@ var DIRECT = {
 /* SECTION: multi-zone country pages */
 var PAGES = {
   br: {
-    title: "巴西时区指针钟", kicker: "Brazil", accent: "#f0c14b",
+    title: "巴西时区指针钟", accent: "#f0c14b",
     zones: [
       { en: "NORONHA", cn: "费尔南多迪诺罗尼亚", title: "费尔南多迪诺罗尼亚", tz: "America/Noronha" },
       { en: "BRASILIA", cn: "巴西利亚", title: "巴西利亚", tz: "America/Sao_Paulo" },
@@ -244,7 +230,7 @@ var PAGES = {
     ]
   },
   au: {
-    title: "澳大利亚时区指针钟", kicker: "Australia", accent: "#5fd0c5",
+    title: "澳大利亚时区指针钟", accent: "#5fd0c5",
     zones: [
       { en: "SYDNEY", cn: "悉尼", title: "悉尼", tz: "Australia/Sydney" },
       { en: "MELBOURNE", cn: "墨尔本", title: "墨尔本", tz: "Australia/Melbourne" },
@@ -256,9 +242,10 @@ var PAGES = {
     ]
   },
   us: {
-    title: "美国时区指针钟", kicker: "United States", accent: "#79b8ff",
+    title: "美国时区指针钟", accent: "#79b8ff",
     zones: [
       { en: "EASTERN", cn: "东部 · 纽约", title: "纽约", tz: "America/New_York" },
+      { en: "WASHINGTON", cn: "东部 · 华盛顿特区", title: "华盛顿", tz: "America/New_York" },
       { en: "CENTRAL", cn: "中部 · 芝加哥", title: "芝加哥", tz: "America/Chicago" },
       { en: "MOUNTAIN", cn: "山地 · 丹佛", title: "丹佛", tz: "America/Denver" },
       { en: "ARIZONA", cn: "亚利桑那 · 凤凰城", title: "凤凰城", tz: "America/Phoenix" },
@@ -443,8 +430,7 @@ function renderBtns() {
 function paint() {
   var zone = currentZone();
   document.body.style.setProperty("--ac", currentAccent());
-  document.getElementById("kicker").textContent = isPage() ? PAGES[view].kicker : "World";
-  document.getElementById("pageTitle").textContent = isPage() ? PAGES[view].title : "巨型世界指针钟";
+  document.title = isPage() ? PAGES[view].title : "巨型世界指针钟";
   document.getElementById("cityName").textContent = zone.title;
 
   offsetNow = safeOffset(zone.tz, new Date());
