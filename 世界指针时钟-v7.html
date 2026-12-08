@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>巨型指针钟 · 国家切换 / 巴西·澳大利亚·美国时区专页</title>
+<style>
+/* SECTION: base */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  color: #eae7de;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  background:
+    radial-gradient(1100px 700px at 78% -12%, rgba(201,168,106,.14), transparent 62%),
+    radial-gradient(900px 620px at 6% 104%, rgba(88,126,180,.16), transparent 62%),
+    #070a10;
+  min-height: 100vh;
+  padding: clamp(12px, 2.2vw, 24px) clamp(10px, 2.2vw, 24px) 34px;
+}
+.shell { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2.2vw, 22px); }
+
+/* SECTION: header */
+.topbar { text-align: center; }
+.topbar .kicker { font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: #c9a86a; margin-bottom: 6px; }
+.topbar h1 {
+  margin: 0; font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: clamp(19px, 3.2vw, 26px); font-weight: 600; letter-spacing: .02em;
+}
+
+/* SECTION: buttons (国家只显示一次两位字母代码) */
+.btnrow { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; width: 100%; }
+.btn {
+  font: inherit; cursor: pointer; color: inherit;
+  display: flex; align-items: center; justify-content: center;
+  padding: 11px 17px; border-radius: 14px; min-height: 58px; min-width: 82px;
+  background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.09);
+  transition: background-color .18s ease, border-color .18s ease, transform .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:hover { background: rgba(255,255,255,.075); }
+.btn:active { transform: scale(.98); }
+.btn:focus-visible { outline: 2px solid #c9a86a; outline-offset: 2px; }
+.btn .txt { display: flex; flex-direction: column; align-items: center; }
+.btn .en { font-size: 15px; font-weight: 700; letter-spacing: .2em; line-height: 1.1; }
+.btn .cn { font-size: 11px; color: #8b95a5; margin-top: 5px; letter-spacing: .04em; line-height: 1.2; }
+.btn[aria-selected="true"] {
+  background-color: var(--ac, #c9a86a);
+  background-image: linear-gradient(120deg, rgba(255,255,255,.2), rgba(0,0,0,.22));
+  border-color: transparent;
+}
+.btn[aria-selected="true"] .cn { color: rgba(7,12,20,.72); }
+.btn[aria-selected="true"] .en { color: #07101a; }
+.btn.nav .en::after { content: " ›"; font-weight: 700; letter-spacing: 0; }
+.btn.back { background: rgba(255,255,255,.02); border-style: dashed; min-width: 96px; }
+.btn.back .en::before { content: "‹ "; font-weight: 700; letter-spacing: 0; }
+.btn.zone { min-width: 0; padding: 10px 15px; }
+.btn.zone .en { font-size: 13.5px; font-weight: 600; letter-spacing: .1em; }
+
+/* SECTION: clock column */
+.clockcol { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.4vw, 14px); width: 100%; }
+.place { text-align: center; }
+.place .city {
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: clamp(21px, 4.4vw, 38px); font-weight: 600; line-height: 1.15;
+}
+.badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.badge {
+  font-size: 12px; letter-spacing: .08em; padding: 5px 12px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: #b7c1d1;
+}
+.badge.accent { color: #07101a; font-weight: 600; background-color: var(--ac, #c9a86a); border-color: transparent; }
+
+/* SECTION: giant dial */
+.dialbox { width: min(94vw, 72vh, 820px); aspect-ratio: 1 / 1; position: relative; }
+.dial { display: block; width: 100%; height: 100%; }
+.switching .dial { animation: pop .55s cubic-bezier(.22,.9,.25,1); }
+@keyframes pop { from { opacity: .35; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+
+.bezel { fill: none; stroke: url(#bezel); stroke-width: 3.4; }
+.bezel-in { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 1.4; }
+.facebg { fill: url(#faceFill); }
+.glossy { fill: url(#gloss); }
+.tick-min { stroke: rgba(255,255,255,.26); stroke-width: 1.8; }
+.tick-hour { stroke: rgba(236,225,199,.8); stroke-width: 4.4; stroke-linecap: round; }
+.num {
+  fill: #d6dcea; font-family: ui-serif, Georgia, "Times New Roman", serif; font-size: 34px;
+  text-anchor: middle; dominant-baseline: central;
+}
+
+/* SECTION: AM / PM 小窗（中心偏下，字号减半） */
+.ampm-box { fill: rgba(3,6,11,.66); stroke: rgba(245,201,107,.46); stroke-width: 1.2; transition: stroke .5s ease; }
+.ampm-box.pm { stroke: rgba(143,180,232,.46); }
+.ampm-word {
+  font-family: ui-serif, Georgia, "Times New Roman", serif; font-size: 13.5px; font-weight: 700;
+  letter-spacing: .12em; text-anchor: middle; dominant-baseline: central;
+  fill: #f5c96b; transition: fill .5s ease;
+}
+.ampm-word.pm { fill: #9dbfec; }
+.icon-sun { fill: #f5c96b; }
+.icon-ray { stroke: #f5c96b; stroke-width: 1.5; stroke-linecap: round; }
+.icon-moon { fill: #9dbfec; }
+.icon-group { transition: opacity .5s ease; }
+
+.hand-h { fill: #f0ebe0; }
+.hand-m { fill: #fbf8f1; }
+.hand-s { fill: var(--ac, #c9a86a); }
+.hshadow { filter: drop-shadow(0 3px 6px rgba(0,0,0,.55)); }
+.cap { fill: #c9a86a; }
+.cap-in { fill: #0a0e15; }
+
+/* SECTION: nav */
+.nav { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.nav button {
+  font: inherit; cursor: pointer; color: #cbd4e2; min-width: 46px; min-height: 44px;
+  padding: 8px 16px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.04);
+  transition: background .15s ease, border-color .15s ease;
+}
+.nav button:hover { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.26); }
+.nav .pos { font-size: 12px; color: #6d7789; letter-spacing: .12em; min-width: 60px; text-align: center; }
+</style>
+</head>
+<body>
+<!-- SECTION: shared svg defs -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="faceFill" cx="50%" cy="32%" r="80%">
+      <stop offset="0%" stop-color="#20293a"/>
+      <stop offset="58%" stop-color="#141b27"/>
+      <stop offset="100%" stop-color="#080c13"/>
+    </radialGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="rgba(255,255,255,.10)"/>
+      <stop offset="46%" stop-color="rgba(255,255,255,0)"/>
+    </linearGradient>
+    <linearGradient id="bezel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgba(233,209,158,.92)"/>
+      <stop offset="52%" stop-color="rgba(132,112,74,.32)"/>
+      <stop offset="100%" stop-color="rgba(233,209,158,.66)"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="shell">
+  <!-- SECTION: header -->
+  <header class="topbar">
+    <div class="kicker" id="kicker">World</div>
+    <h1 id="pageTitle">巨型世界指针钟</h1>
+  </header>
+
+  <!-- SECTION: primary buttons -->
+  <nav class="btnrow" id="btnrow" aria-label="国家选择"></nav>
+
+  <!-- SECTION: clock -->
+  <main class="clockcol">
+    <div class="place"><div class="city" id="cityName">北京</div></div>
+
+    <div class="badges">
+      <span class="badge accent" id="abbr">CST</span>
+      <span class="badge" id="offset">UTC+08:00</span>
+    </div>
+
+    <div class="dialbox" id="dialbox">
+      <svg class="dial" viewBox="0 0 400 400" role="img" aria-label="模拟指针表盘">
+        <!-- 表盘 -->
+        <circle class="facebg" cx="200" cy="200" r="184"></circle>
+        <circle class="glossy" cx="200" cy="200" r="184"></circle>
+        <circle class="bezel" cx="200" cy="200" r="184"></circle>
+        <circle class="bezel-in" cx="200" cy="200" r="176"></circle>
+        <g id="ticks"></g>
+        <g id="nums"></g>
+
+        <!-- SECTION: AM / PM 小窗（太阳 / 月亮 + 文字，表盘中心偏下） -->
+        <g id="ampmG">
+          <rect class="ampm-box" id="ampmBox" x="152" y="236" width="96" height="30" rx="15"></rect>
+          <g class="icon-group" id="sunIcon" transform="translate(170 251)">
+            <circle class="icon-sun" cx="0" cy="0" r="4.6"></circle>
+            <line class="icon-ray" x1="0" y1="-8" x2="0" y2="-6.6"></line>
+            <line class="icon-ray" x1="0" y1="6.6" x2="0" y2="8"></line>
+            <line class="icon-ray" x1="-8" y1="0" x2="-6.6" y2="0"></line>
+            <line class="icon-ray" x1="6.6" y1="0" x2="8" y2="0"></line>
+            <line class="icon-ray" x1="-5.7" y1="-5.7" x2="-4.7" y2="-4.7"></line>
+            <line class="icon-ray" x1="4.7" y1="4.7" x2="5.7" y2="5.7"></line>
+            <line class="icon-ray" x1="5.7" y1="-5.7" x2="4.7" y2="-4.7"></line>
+            <line class="icon-ray" x1="-4.7" y1="4.7" x2="-5.7" y2="5.7"></line>
+          </g>
+          <g class="icon-group" id="moonIcon" transform="translate(170 251)" opacity="0">
+            <path class="icon-moon" d="M 3.3,-4.99 A 6,6 0 1 0 3.3,4.99 A 5,5 0 1 1 3.3,-4.99 Z"></path>
+          </g>
+          <text class="ampm-word" id="ampmText" x="211" y="252">AM</text>
+        </g>
+
+        <!-- 三根指针 -->
+        <g class="hshadow">
+          <rect class="hand-h" id="hHour" x="191" y="96" width="18" height="130" rx="9"></rect>
+          <rect class="hand-m" id="hMin" x="194.6" y="54" width="10.8" height="166" rx="5.4"></rect>
+        </g>
+        <rect class="hand-s" id="hSec" x="198.2" y="62" width="3.6" height="164" rx="1.8"></rect>
+        <circle class="cap" cx="200" cy="200" r="12"></circle>
+        <circle class="cap-in" cx="200" cy="200" r="4.4"></circle>
+      </svg>
+    </div>
+
+    <div class="nav">
+      <button id="prev" type="button" aria-label="上一个">←</button>
+      <span class="pos" id="pos">1 / 3</span>
+      <button id="next" type="button" aria-label="下一个">→</button>
+    </div>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+/* SECTION: home countries */
+var WORLD = [
+  { code: "CN", cn: "中国", accent: "#e2b56b" },
+  { code: "AT", cn: "奥地利", accent: "#e8776f" },
+  { code: "DZ", cn: "阿尔及利亚", accent: "#74d3a2" },
+  { code: "BR", cn: "巴西", accent: "#f0c14b", page: "br" },
+  { code: "AU", cn: "澳大利亚", accent: "#5fd0c5", page: "au" },
+  { code: "US", cn: "美国", accent: "#79b8ff", page: "us" }
+];
+
+/* SECTION: single-zone countries */
+var DIRECT = {
+  CN: { title: "北京", tz: "Asia/Shanghai" },
+  AT: { title: "维也纳", tz: "Europe/Vienna" },
+  DZ: { title: "阿尔及尔", tz: "Africa/Algiers" }
+};
+
+/* SECTION: multi-zone country pages */
+var PAGES = {
+  br: {
+    title: "巴西时区指针钟", kicker: "Brazil", accent: "#f0c14b",
+    zones: [
+      { en: "NORONHA", cn: "费尔南多迪诺罗尼亚", title: "费尔南多迪诺罗尼亚", tz: "America/Noronha" },
+      { en: "BRASILIA", cn: "巴西利亚", title: "巴西利亚", tz: "America/Sao_Paulo" },
+      { en: "SAO PAULO", cn: "圣保罗", title: "圣保罗", tz: "America/Sao_Paulo" },
+      { en: "MANAUS", cn: "马瑙斯", title: "马瑙斯", tz: "America/Manaus" },
+      { en: "PORTO VELHO", cn: "波多韦柳", title: "波多韦柳", tz: "America/Porto_Velho" },
+      { en: "RIO BRANCO", cn: "里奥布兰科", title: "里奥布兰科", tz: "America/Rio_Branco" }
+    ]
+  },
+  au: {
+    title: "澳大利亚时区指针钟", kicker: "Australia", accent: "#5fd0c5",
+    zones: [
+      { en: "SYDNEY", cn: "悉尼", title: "悉尼", tz: "Australia/Sydney" },
+      { en: "MELBOURNE", cn: "墨尔本", title: "墨尔本", tz: "Australia/Melbourne" },
+      { en: "BRISBANE", cn: "布里斯班", title: "布里斯班", tz: "Australia/Brisbane" },
+      { en: "ADELAIDE", cn: "阿德莱德", title: "阿德莱德", tz: "Australia/Adelaide" },
+      { en: "DARWIN", cn: "达尔文", title: "达尔文", tz: "Australia/Darwin" },
+      { en: "PERTH", cn: "珀斯", title: "珀斯", tz: "Australia/Perth" },
+      { en: "LORDHOWE", cn: "豪勋爵岛", title: "豪勋爵岛", tz: "Australia/Lord_Howe" }
+    ]
+  },
+  us: {
+    title: "美国时区指针钟", kicker: "United States", accent: "#79b8ff",
+    zones: [
+      { en: "EASTERN", cn: "东部 · 纽约", title: "纽约", tz: "America/New_York" },
+      { en: "CENTRAL", cn: "中部 · 芝加哥", title: "芝加哥", tz: "America/Chicago" },
+      { en: "MOUNTAIN", cn: "山地 · 丹佛", title: "丹佛", tz: "America/Denver" },
+      { en: "ARIZONA", cn: "亚利桑那 · 凤凰城", title: "凤凰城", tz: "America/Phoenix" },
+      { en: "PACIFIC", cn: "太平洋 · 洛杉矶", title: "洛杉矶", tz: "America/Los_Angeles" },
+      { en: "ALASKA", cn: "阿拉斯加 · 安克雷奇", title: "安克雷奇", tz: "America/Anchorage" },
+      { en: "HAWAII", cn: "夏威夷", title: "火奴鲁鲁", tz: "Pacific/Honolulu" },
+      { en: "SAMOA", cn: "萨摩亚", title: "帕果帕果", tz: "Pacific/Pago_Pago" },
+      { en: "CHAMORRO", cn: "关岛", title: "哈加特尼亚", tz: "Pacific/Guam" }
+    ]
+  }
+};
+
+/* SECTION: timezone helpers */
+var FALLBACK = {
+  "Asia/Shanghai": 480, "Europe/Vienna": 60, "Africa/Algiers": 60,
+  "America/New_York": -300, "America/Chicago": -360, "America/Denver": -420,
+  "America/Phoenix": -420, "America/Los_Angeles": -480, "America/Anchorage": -540,
+  "Pacific/Honolulu": -600, "Pacific/Pago_Pago": -660, "Pacific/Guam": 600,
+  "America/Sao_Paulo": -180, "America/Manaus": -240, "America/Rio_Branco": -300,
+  "America/Porto_Velho": -240, "America/Noronha": -120,
+  "Australia/Sydney": 600, "Australia/Melbourne": 600, "Australia/Brisbane": 600,
+  "Australia/Adelaide": 570, "Australia/Darwin": 570, "Australia/Perth": 480,
+  "Australia/Lord_Howe": 630
+};
+
+function partsInZone(tz, date) {
+  var f = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit"
+  });
+  var p = {}, list = f.formatToParts(date);
+  for (var i = 0; i < list.length; i++) p[list[i].type] = list[i].value;
+  return p;
+}
+function offsetMinutes(tz, date) {
+  var p = partsInZone(tz, date);
+  var wall = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+  var base = Math.floor(date.getTime() / 1000) * 1000;
+  return Math.round((wall - base) / 60000);
+}
+function safeOffset(tz, date) {
+  try { return offsetMinutes(tz, date); }
+  catch (e) { return (typeof FALLBACK[tz] === "number") ? FALLBACK[tz] : 0; }
+}
+function abbrOf(tz, date) {
+  try {
+    var list = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" }).formatToParts(date);
+    for (var i = 0; i < list.length; i++) if (list[i].type === "timeZoneName") return list[i].value;
+  } catch (e) { }
+  return tz.split("/").pop().replace(/_/g, " ");
+}
+function offsetLabel(min) {
+  var sign = min < 0 ? "−" : "+";
+  var a = Math.abs(min), h = Math.floor(a / 60), m = a % 60;
+  return "UTC" + sign + (h < 10 ? "0" + h : h) + ":" + (m < 10 ? "0" + m : m);
+}
+
+/* SECTION: dial furniture */
+function svg(tag, attrs) {
+  var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (var k in attrs) if (attrs.hasOwnProperty(k)) n.setAttribute(k, attrs[k]);
+  return n;
+}
+(function furniture() {
+  var ticks = document.getElementById("ticks");
+  for (var i = 0; i < 60; i++) {
+    var isHour = i % 5 === 0;
+    ticks.appendChild(svg("line", {
+      class: isHour ? "tick-hour" : "tick-min",
+      x1: 200, y1: isHour ? 24 : 27, x2: 200, y2: isHour ? 38 : 34,
+      transform: "rotate(" + (i * 6) + " 200 200)"
+    }));
+  }
+  var nums = document.getElementById("nums");
+  for (var n = 1; n <= 12; n++) {
+    var a = (n * 30 - 90) * Math.PI / 180;
+    var t = svg("text", { class: "num", x: 200 + Math.cos(a) * 142, y: 200 + Math.sin(a) * 142 });
+    t.textContent = String(n);
+    nums.appendChild(t);
+  }
+})();
+
+/* SECTION: state */
+var view = "world";
+var selCode = "CN";
+var pageSel = { br: 0, au: 0, us: 0 };
+var offsetNow = 480;
+var anim = null, shownH = 0, shownM = 0;
+var lastSec = -1, tickT0 = 0, lastKey = "";
+
+function isPage() { return view !== "world"; }
+function worldGroup(code) {
+  for (var i = 0; i < WORLD.length; i++) if (WORLD[i].code === code) return WORLD[i];
+  return WORLD[0];
+}
+function currentZone() {
+  if (isPage()) return PAGES[view].zones[pageSel[view]];
+  return DIRECT[selCode];
+}
+function currentAccent() {
+  return isPage() ? PAGES[view].accent : worldGroup(selCode).accent;
+}
+
+/* SECTION: selectable list */
+function flatList() {
+  var out = [];
+  if (isPage()) {
+    for (var i = 0; i < PAGES[view].zones.length; i++) out.push(i);
+    return out;
+  }
+  for (var g = 0; g < WORLD.length; g++) if (!WORLD[g].page) out.push(WORLD[g].code);
+  return out;
+}
+function flatIndex() {
+  if (isPage()) return pageSel[view];
+  var list = flatList();
+  for (var i = 0; i < list.length; i++) if (list[i] === selCode) return i;
+  return 0;
+}
+
+/* SECTION: buttons */
+var btnrow = document.getElementById("btnrow");
+
+function makeBtn(enText, cnText, accent, extraCls) {
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn" + (extraCls ? " " + extraCls : "");
+  b.style.setProperty("--ac", accent);
+  var txt = document.createElement("span");
+  txt.className = "txt";
+  var e = document.createElement("span");
+  e.className = "en";
+  e.textContent = enText;
+  var c = document.createElement("span");
+  c.className = "cn";
+  c.textContent = cnText;
+  txt.appendChild(e);
+  txt.appendChild(c);
+  b.appendChild(txt);
+  return b;
+}
+
+function renderBtns() {
+  btnrow.textContent = "";
+
+  if (isPage()) {
+    var pg = PAGES[view];
+    var back = makeBtn("WORLD", "返回世界", "#c9a86a", "back");
+    back.addEventListener("click", function () { view = "world"; paint(); });
+    btnrow.appendChild(back);
+    for (var i = 0; i < pg.zones.length; i++) {
+      (function (i) {
+        var z = pg.zones[i];
+        var b = makeBtn(z.en, z.cn, pg.accent, "zone");
+        b.setAttribute("aria-selected", i === pageSel[view] ? "true" : "false");
+        b.addEventListener("click", function () { pageSel[view] = i; paint(); });
+        btnrow.appendChild(b);
+      })(i);
+    }
+    return;
+  }
+
+  for (var g = 0; g < WORLD.length; g++) {
+    (function (g) {
+      var grp = WORLD[g];
+      var isNav = !!grp.page;
+      var cnText = isNav ? grp.cn + " · " + PAGES[grp.page].zones.length + " 区" : grp.cn;
+      var b = makeBtn(grp.code, cnText, grp.accent, isNav ? "nav" : null);
+      b.setAttribute("aria-selected", (!isNav && grp.code === selCode) ? "true" : "false");
+      b.addEventListener("click", function () {
+        if (grp.page) view = grp.page;
+        else selCode = grp.code;
+        paint();
+      });
+      btnrow.appendChild(b);
+    })(g);
+  }
+}
+
+/* SECTION: paint */
+function paint() {
+  var zone = currentZone();
+  document.body.style.setProperty("--ac", currentAccent());
+  document.getElementById("kicker").textContent = isPage() ? PAGES[view].kicker : "World";
+  document.getElementById("pageTitle").textContent = isPage() ? PAGES[view].title : "巨型世界指针钟";
+  document.getElementById("cityName").textContent = zone.title;
+
+  offsetNow = safeOffset(zone.tz, new Date());
+  anim = { fromH: shownH, fromM: shownM, t0: Date.now(), dur: 620 };
+  lastKey = "";
+
+  var box = document.getElementById("dialbox");
+  box.classList.remove("switching");
+  void box.offsetWidth;
+  box.classList.add("switching");
+
+  renderBtns();
+  refreshMeta();
+  document.getElementById("pos").textContent = (flatIndex() + 1) + " / " + flatList().length;
+}
+
+function refreshMeta() {
+  var zone = currentZone();
+  var now = new Date();
+  offsetNow = safeOffset(zone.tz, now);
+  document.getElementById("offset").textContent = offsetLabel(offsetNow);
+  document.getElementById("abbr").textContent = abbrOf(zone.tz, now);
+}
+
+/* SECTION: angle math */
+function targetHour(wall) { return (wall / 3600000 % 12) * 30; }
+function targetMin(wall) { return (wall / 60000 % 60) * 6; }
+function easeOutBack(x) {
+  var c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+function shortest(from, to) {
+  var d = (to - from) % 360;
+  if (d > 180) d -= 360;
+  if (d < -180) d += 360;
+  return from + d;
+}
+
+/* SECTION: loop */
+var ampmText = document.getElementById("ampmText");
+var ampmBox = document.getElementById("ampmBox");
+var sunIcon = document.getElementById("sunIcon");
+var moonIcon = document.getElementById("moonIcon");
+
+function draw() {
+  var now = Date.now();
+  var wall = now + offsetNow * 60000;
+
+  /* 秒针：每秒一跳 + 回弹 */
+  var secInt = Math.floor(wall / 1000);
+  if (secInt !== lastSec) { lastSec = secInt; tickT0 = now; }
+  var p = Math.min(1, (now - tickT0) / 130);
+  var secAngle = ((secInt - 1) % 60) * 6 + 6 * easeOutBack(p);
+
+  /* 时针 / 分针 */
+  var tH = targetHour(wall), tM = targetMin(wall);
+  if (anim) {
+    var ap = Math.min(1, (now - anim.t0) / anim.dur);
+    var e = easeOutCubic(ap);
+    var toH = shortest(anim.fromH, tH), toM = shortest(anim.fromM, tM);
+    shownH = anim.fromH + (toH - anim.fromH) * e;
+    shownM = anim.fromM + (toM - anim.fromM) * e;
+    if (ap >= 1) { anim = null; shownH = tH; shownM = tM; }
+  } else {
+    shownH = tH; shownM = tM;
+  }
+
+  document.getElementById("hSec").setAttribute("transform", "rotate(" + secAngle + " 200 200)");
+  document.getElementById("hMin").setAttribute("transform", "rotate(" + shownM + " 200 200)");
+  document.getElementById("hHour").setAttribute("transform", "rotate(" + shownH + " 200 200)");
+
+  /* 中心偏下的小窗：太阳 / 月亮 + AM / PM，只在状态变化时改写 DOM */
+  var dayVal = wall / 3600000 % 24;
+  var isPm = dayVal >= 12;
+  var isDay = dayVal >= 6 && dayVal < 18;
+  var key = (isPm ? "PM" : "AM") + (isDay ? "D" : "N");
+  if (key !== lastKey) {
+    lastKey = key;
+    ampmText.textContent = isPm ? "PM" : "AM";
+    ampmText.setAttribute("class", "ampm-word" + (isPm ? " pm" : ""));
+    ampmBox.setAttribute("class", "ampm-box" + (isPm ? " pm" : ""));
+    sunIcon.setAttribute("opacity", isDay ? "1" : "0");
+    moonIcon.setAttribute("opacity", isDay ? "0" : "1");
+  }
+
+  requestAnimationFrame(draw);
+}
+
+/* SECTION: nav */
+function step(dir) {
+  var list = flatList();
+  var i = (flatIndex() + dir + list.length) % list.length;
+  if (isPage()) pageSel[view] = i;
+  else selCode = list[i];
+  paint();
+}
+document.getElementById("prev").addEventListener("click", function () { step(-1); });
+document.getElementById("next").addEventListener("click", function () { step(1); });
+document.addEventListener("keydown", function (ev) {
+  if (ev.key === "ArrowRight") step(1);
+  else if (ev.key === "ArrowLeft") step(-1);
+});
+
+/* SECTION: init */
+paint();
+setInterval(refreshMeta, 30000);
+requestAnimationFrame(draw);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshMeta(); });
+</script>
+</body>
+</html>
